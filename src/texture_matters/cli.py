@@ -1,0 +1,72 @@
+"""Command line: texture-matters photo.jpg -o out/ --backend classic --seamless --preset gltf"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from pathlib import Path
+
+from .backends import BACKENDS
+from .export import PRESETS, export
+from .pipeline import image_to_pbr
+
+IMAGE_EXT = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".bmp"}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="texture-matters", description="Image to PBR material maps.")
+    ap.add_argument("inputs", nargs="+", help="image files or folders")
+    ap.add_argument("-o", "--out", default="out", help="output folder (default: out)")
+    ap.add_argument("-b", "--backend", choices=BACKENDS, default="classic")
+    ap.add_argument("-p", "--preset", choices=PRESETS, default="separate")
+    ap.add_argument("--seamless", action="store_true", help="make the texture tileable first")
+    ap.add_argument("--blend", type=float, default=0.25, help="seamless transition width, 0-0.5 (default 0.25)")
+    ap.add_argument("--tiles", action="store_true", help="input already tiles; wrap filters at the edges")
+    ap.add_argument("--size", type=int, default=2048, help="max working size in px (default 2048)")
+    ap.add_argument("--normal-strength", type=float, default=4.0)
+    ap.add_argument("--roughness", type=float, default=None, help="fixed roughness 0-1 (overrides the estimate)")
+    ap.add_argument("--metallic", type=float, default=None, help="fixed metallic 0-1 (overrides the estimate; default: backend or 0)")
+    ap.add_argument("--depth-model", choices=("da3", "marigold", "v2-large", "v2-small"), default=None, help="depth/marigold backends: depth model (default da3)")
+    ap.add_argument("--detail-mix", type=float, default=None, help="depth/marigold backends: luminance detail blended into height, 0 = depth only (default 0.25)")
+    ap.add_argument("--device", default=None, help="cuda, mps or cpu (default: auto)")
+    ap.add_argument("--no-preview", action="store_true")
+    args = ap.parse_args(argv)
+
+    files: list[Path] = []
+    for item in args.inputs:
+        path = Path(item)
+        if path.is_dir():
+            files += sorted(f for f in path.iterdir() if f.suffix.lower() in IMAGE_EXT)
+        elif path.exists():
+            files.append(path)
+        else:
+            print(f"skip: {item} not found", file=sys.stderr)
+    if not files:
+        print("no input images", file=sys.stderr)
+        return 1
+
+    for f in files:
+        t0 = time.time()
+        mat = image_to_pbr(
+            f,
+            backend=args.backend,
+            seamless=args.seamless,
+            seamless_blend=args.blend,
+            already_tiles=args.tiles,
+            max_size=args.size,
+            normal_strength=args.normal_strength,
+            roughness=args.roughness,
+            metallic=args.metallic,
+            device=args.device,
+            depth_model=args.depth_model,
+            detail_mix=args.detail_mix,
+        )
+        out_dir = Path(args.out) / f.stem if len(files) > 1 else Path(args.out)
+        export(mat, out_dir, name=f.stem, preset=args.preset, preview=not args.no_preview)
+        print(f"{f.name}: {mat.size[0]}x{mat.size[1]} {args.backend} -> {out_dir}/ ({time.time() - t0:.1f}s)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

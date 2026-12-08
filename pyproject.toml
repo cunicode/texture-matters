@@ -1,0 +1,33 @@
+[project]
+name = "texture-matters"
+version = "0.1.0"
+description = "Image to PBR material maps: albedo, normal, roughness, metallic, height, AO. Tileable output and engine export presets."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "numpy>=1.24",
+  "pillow>=10",
+  "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+# Monocular depth for height/normal maps: Depth Anything V2 via transformers
+depth = ["torch>=2.1", "transformers>=4.45"]
+# Depth Anything 3 Mono (recommended depth model, Apache-2.0)
+da3 = ["texture-matters[depth]", "depth-anything-3"]
+# Marigold diffusion backend: de-lit albedo, roughness, metallic, normals
+marigold = ["torch>=2.1", "diffusers>=0.32", "transformers>=4.45", "accelerate"]
+# DeepBump (GPL-3, run as a separate program; see backends/deepbump.py)
+deepbump = ["onnxruntime>=1.15", "imageio>=2.30"]
+dev = ["pytest"]
+
+[project.scripts]
+texture-matters = "texture_matters.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/texture_matters"]
