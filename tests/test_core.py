@@ -100,3 +100,41 @@ def test_chord_tiling(tmp_path, monkeypatch):
     assert out["albedo"].shape == rgb.shape
     assert np.abs(out["albedo"] - rgb).max() < 0.01
     assert out["roughness"].shape == rgb.shape[:2]
+
+
+def _toy_material(seed=0, size=96):
+    import numpy as np
+    from scipy import ndimage
+    from texture_matters import image_to_pbr
+
+    rng = np.random.default_rng(seed)
+    img = ndimage.gaussian_filter(rng.random((size, size, 3)), (2, 2, 0)).astype(np.float32)
+    return image_to_pbr(img / img.max())
+
+
+def test_vary_is_new_and_valid():
+    import numpy as np
+    from texture_matters import vary
+
+    m = _toy_material()
+    a, b = vary(m, seed=1, size=(80, 64), patch=32), vary(m, seed=2, size=(80, 64), patch=32)
+    assert a.albedo.shape == (64, 80, 3) and a.normal.shape == (64, 80, 3)
+    assert not np.allclose(a.albedo, b.albedo)
+    assert np.allclose(a.albedo, vary(m, seed=1, size=(80, 64), patch=32).albedo)  # deterministic
+    n = a.normal * 2 - 1
+    assert np.allclose(np.linalg.norm(n, axis=-1), 1, atol=1e-3)
+    for k in ("roughness", "metallic", "height", "ao"):
+        assert 0 <= getattr(a, k).min() and getattr(a, k).max() <= 1
+
+
+def test_mix_blends_all_sources():
+    import numpy as np
+    from texture_matters import mix
+
+    ms = [_toy_material(i) for i in range(3)]
+    out = mix(ms, seed=3)
+    assert out.albedo.shape == ms[0].albedo.shape
+    assert np.allclose(np.linalg.norm(out.normal * 2 - 1, axis=-1), 1, atol=1e-3)
+    lo, hi = min(m.albedo.min() for m in ms), max(m.albedo.max() for m in ms)
+    assert lo - 1e-5 <= out.albedo.min() and out.albedo.max() <= hi + 1e-5
+    assert np.allclose(mix(ms, seed=3).albedo, out.albedo) and not np.allclose(mix(ms, seed=4).albedo, out.albedo)

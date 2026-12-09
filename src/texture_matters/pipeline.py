@@ -71,3 +71,12 @@ def image_to_pbr(
         ao=ao,
         meta={"backend": backend, "options": opts, "seamless": wrap, "source": str(image) if not isinstance(image, np.ndarray) else None},
     )
+
+
+def photos_to_pbr(images: list, mix_seed: int = 0, mix_scale: float = 0.12, mix_softness: float = 0.35, mix_height_bias: float = 0.6, proportions: list[float] | None = None, **kwargs) -> Material:
+    """Several photos in, one blended PBR material out (goal 3). kwargs go to image_to_pbr."""
+    from .mix import mix
+
+    mats = [image_to_pbr(im, **kwargs) for im in images]
+    wrap = bool(kwargs.get("seamless") or kwargs.get("already_tiles"))
+    return mix(mats, seed=mix_seed, scale=mix_scale, softness=mix_softness, height_bias=mix_height_bias, wrap=wrap, proportions=proportions)

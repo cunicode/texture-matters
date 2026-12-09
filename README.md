@@ -35,6 +35,14 @@ Speed at 1024 px on an RTX 2070 Super (8 GB): classic 4 s · deepbump 7 s · dep
 - **Marigold Depth v1.1** (tested too) is out of its depth on close-ups. In a single pass it invents a field of bumps; with an ensemble of 5 the bumps go, but so do the driftwood and the channels. It's great on scenes, not on surfaces.
 - Settings carried over from depht_labs (tested on an 8 GB RTX 2070): one single pass, since tiling leaves seams; up to 2044 px; fp16 forced on pre-Ampere GPUs.
 
+## Three goals
+
+1. **Photo to PBR:** `texture-matters photo.jpg -b classic` (see backends above).
+2. **Photo to a NEW variation:** `texture-matters photo.jpg --variations 4 --seed 1` synthesizes new layouts of the same material (patch-based quilting with min-cut seams, applied jointly to every map; CPU only). Use `--var-size 2048` for a bigger output and `--var-patch` for larger structures (bigger patch = more of the original layout kept; raise it if you see block edges).
+3. **Several photos to one blended material:** `texture-matters soil.jpg stone.jpg moss.jpg --mix --seamless` makes a PBR set for each photo, then blends them with organic, height-aware masks (relief pokes through, normals are blended as vectors). Tune with `--mix-scale` (blob size), `--mix-softness` (crisp vs soft edges), `--mix-height-bias`, and `--seed` for a different arrangement. Combine with `--variations N`.
+
+Python: `photos_to_pbr([...])`, `mix([...materials])`, `vary(material, seed=1)`.
+
 ## Install
 
 ```bash

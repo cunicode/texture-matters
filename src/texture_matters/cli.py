@@ -9,7 +9,8 @@ from pathlib import Path
 
 from .backends import BACKENDS
 from .export import PRESETS, export
-from .pipeline import image_to_pbr
+from .pipeline import image_to_pbr, photos_to_pbr
+from .variation import vary
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".bmp"}
 
@@ -30,6 +31,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--depth-model", choices=("da3", "marigold", "v2-large", "v2-small"), default=None, help="depth/marigold backends: depth model (default da3)")
     ap.add_argument("--detail-mix", type=float, default=None, help="depth/marigold backends: luminance detail blended into height, 0 = depth only (default 0.25)")
     ap.add_argument("--device", default=None, help="cuda, mps or cpu (default: auto)")
+    ap.add_argument("--mix", action="store_true", help="blend ALL inputs into one material")
+    ap.add_argument("--mix-scale", type=float, default=0.12, help="mix blob size as a fraction of the image (default 0.12)")
+    ap.add_argument("--mix-softness", type=float, default=0.35, help="mix edge softness, low = crisp (default 0.35)")
+    ap.add_argument("--mix-height-bias", type=float, default=0.6, help="how much higher relief wins in the mix (default 0.6)")
+    ap.add_argument("--variations", type=int, default=0, help="also synthesize N new variations of each result")
+    ap.add_argument("--seed", type=int, default=0, help="random seed for mix and variations")
+    ap.add_argument("--var-size", type=int, default=None, help="variation output size in px (default: same as the source)")
+    ap.add_argument("--var-patch", type=int, default=None, help="variation patch size in px (default: size/8)")
     ap.add_argument("--no-preview", action="store_true")
     args = ap.parse_args(argv)
 
@@ -46,25 +55,45 @@ def main(argv: list[str] | None = None) -> int:
         print("no input images", file=sys.stderr)
         return 1
 
+    opts = dict(
+        backend=args.backend,
+        seamless=args.seamless,
+        seamless_blend=args.blend,
+        already_tiles=args.tiles,
+        max_size=args.size,
+        normal_strength=args.normal_strength,
+        roughness=args.roughness,
+        metallic=args.metallic,
+        device=args.device,
+        depth_model=args.depth_model,
+        detail_mix=args.detail_mix,
+    )
+
+    def write(mat, out_dir: Path, name: str, t0: float, label: str) -> None:
+        write_one(mat, out_dir, name, t0, label)
+        for i in range(1, args.variations + 1):
+            t1 = time.time()
+            size = (args.var_size, args.var_size) if args.var_size else None
+            v = vary(mat, seed=args.seed + i, size=size, patch=args.var_patch)
+            write_one(v, out_dir, f"{name}_var{i}", t1, f"variation {i}")
+
+    def write_one(mat, out_dir: Path, name: str, t0: float, label: str) -> None:
+        export(mat, out_dir, name=name, preset=args.preset, preview=not args.no_preview)
+        print(f"{name}: {mat.size[0]}x{mat.size[1]} {label} -> {out_dir}/ ({time.time() - t0:.1f}s)")
+
+    if args.mix:
+        t0 = time.time()
+        mat = photos_to_pbr(
+            files, mix_seed=args.seed, mix_scale=args.mix_scale, mix_softness=args.mix_softness, mix_height_bias=args.mix_height_bias, **opts
+        )
+        write(mat, Path(args.out), "mix", t0, f"{args.backend} mix of {len(files)} photos")
+        return 0
+
     for f in files:
         t0 = time.time()
-        mat = image_to_pbr(
-            f,
-            backend=args.backend,
-            seamless=args.seamless,
-            seamless_blend=args.blend,
-            already_tiles=args.tiles,
-            max_size=args.size,
-            normal_strength=args.normal_strength,
-            roughness=args.roughness,
-            metallic=args.metallic,
-            device=args.device,
-            depth_model=args.depth_model,
-            detail_mix=args.detail_mix,
-        )
+        mat = image_to_pbr(f, **opts)
         out_dir = Path(args.out) / f.stem if len(files) > 1 else Path(args.out)
-        export(mat, out_dir, name=f.stem, preset=args.preset, preview=not args.no_preview)
-        print(f"{f.name}: {mat.size[0]}x{mat.size[1]} {args.backend} -> {out_dir}/ ({time.time() - t0:.1f}s)")
+        write(mat, out_dir, f.stem, t0, args.backend)
     return 0
 
 
