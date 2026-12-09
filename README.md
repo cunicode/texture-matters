@@ -20,7 +20,7 @@ texture-matters photo.jpg --seamless --preset gltf -o out/
 
 Maps a backend doesn't predict fall back to the classic estimate.
 
-> **Ubisoft CHORD** is currently the strongest open single-image material estimator, but its weights are research-only. Use the official [ComfyUI-Chord](https://github.com/ubisoft/ComfyUI-Chord) nodes for that. Our export presets work on its outputs too.
+> **Ubisoft CHORD** is currently the strongest open single-image material estimator, but its code and weights are research-only. The `chord` backend runs the official [CHORD repo](https://github.com/ubisoft/ubisoft-laforge-chord) as a separate program: clone it, install its requirements, accept the model terms on Hugging Face and `huggingface-cli login`, then `export TM_CHORD=/path/to/ubisoft-laforge-chord` (optionally `TM_CHORD_PYTHON` for its venv). Needs a CUDA GPU.
 
 Speed at 1024 px on an RTX 2070 Super (8 GB): classic 4 s · deepbump 7 s · depth (DA3) 3–6 s inference, about 25–40 s end to end at 2048 px · marigold 16 s (after first model download).
 
@@ -55,7 +55,7 @@ texture-matters tile.png --tiles --roughness 0.6   # input already tiles; fixed 
 
 | flag | meaning |
 |---|---|
-| `-b/--backend` | `classic`, `depth`, `marigold`, `deepbump` |
+| `-b/--backend` | `classic`, `depth`, `marigold`, `deepbump`, `chord` |
 | `-p/--preset` | `separate`, `gltf`, `unreal`, `unity` |
 | `--seamless` | make the texture tileable before estimating (all maps then tile) |
 | `--blend` | width of the seamless transition, 0–0.5 |

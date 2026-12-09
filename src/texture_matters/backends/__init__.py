@@ -21,6 +21,8 @@ def get_backend(name: str) -> Backend:
         from .depth import estimate
     elif name == "marigold":
         from .marigold import estimate
+    elif name == "chord":
+        from .chord import estimate
     elif name == "deepbump":
         from .deepbump import estimate
     else:
@@ -28,4 +30,4 @@ def get_backend(name: str) -> Backend:
     return estimate
 
 
-BACKENDS = ("classic", "depth", "marigold", "deepbump")
+BACKENDS = ("classic", "depth", "marigold", "deepbump", "chord")
