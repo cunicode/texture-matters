@@ -41,6 +41,20 @@ Speed at 1024 px on an RTX 2070 Super (8 GB): classic 4 s · deepbump 7 s · dep
 2. **Photo to a NEW variation:** `texture-matters photo.jpg --variations 4 --seed 1` synthesizes new layouts of the same material (patch-based quilting with min-cut seams, applied jointly to every map; CPU only). Use `--var-size 2048` for a bigger output and `--var-patch` for larger structures (bigger patch = more of the original layout kept; raise it if you see block edges).
 3. **Several photos to one blended material:** `texture-matters soil.jpg stone.jpg moss.jpg --mix --seamless` makes a PBR set for each photo, then blends them with organic, height-aware masks (relief pokes through, normals are blended as vectors). Tune with `--mix-scale` (blob size), `--mix-softness` (crisp vs soft edges), `--mix-height-bias`, and `--seed` for a different arrangement. Combine with `--variations N`.
 
+### Novel generation (`--gen`): tiling and new materials drawn by a model, not blended pixels
+
+`pip install -e ".[generate]"`, CUDA GPU (about 10 GB for SDXL at 1024; low VRAM offloads). Uses SDXL (Open RAIL++-M) with circular padding on every conv, so what it draws tiles, plus IP-Adapter (Apache-2.0) to condition on photos.
+
+```bash
+texture-matters rock.jpg --gen -b chord                                # new tileable variation of the photo
+texture-matters rock.jpg --gen --gen-strength 0.85 --variations 4      # drifts further: new rock, same family
+texture-matters soil.jpg stone.jpg moss.jpg --gen --prompt "mossy ground"   # NEW material from all three
+texture-matters --gen --prompt "wet slate tiles, cracked" -b marigold  # text to material
+```
+Flow: model draws a tileable sRGB image, then the chosen backend (`chord`, `marigold`, ...) estimates the PBR maps from it. `--gen-strength` (one photo: 0 keeps it, 1 ignores it), `--gen-ip-scale` (how strongly photos steer), `--seed`, `--gen-size`, `--gen-steps`, `--gen-model sdxl|sd15`.
+
+The multi-photo mix averages the photos' IP-Adapter embeddings, so the model invents a texture with their combined character instead of cross-fading them. `--gen` replaces the CPU `--variations` quilting and `--mix` blending above.
+
 Python: `photos_to_pbr([...])`, `mix([...materials])`, `vary(material, seed=1)`.
 
 ## Install

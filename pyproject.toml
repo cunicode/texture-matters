@@ -18,6 +18,8 @@ depth = ["torch>=2.1", "transformers>=4.45"]
 da3 = ["texture-matters[depth]", "depth-anything-3"]
 # Marigold diffusion backend: de-lit albedo, roughness, metallic, normals
 marigold = ["torch>=2.1", "diffusers>=0.32", "transformers>=4.45", "accelerate"]
+# Novel generation: tileable textures, variations and multi-photo mixes (SDXL + IP-Adapter)
+generate = ["torch>=2.1", "diffusers>=0.32", "transformers>=4.45", "accelerate"]
 # DeepBump (GPL-3, run as a separate program; see backends/deepbump.py)
 deepbump = ["onnxruntime>=1.15", "imageio>=2.30"]
 dev = ["pytest"]
