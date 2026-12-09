@@ -75,3 +75,28 @@ def test_fine_detail_is_highpass():
     y, x = np.mgrid[0:256, 0:256].astype(np.float32)
     smooth = np.repeat((x / 256)[..., None], 3, -1)  # a slow gradient has no fine detail
     assert np.abs(fine_detail(smooth, wrap=False)[16:-16, 16:-16]).max() < 0.01
+
+
+def test_chord_tiling(tmp_path, monkeypatch):
+    import numpy as np
+    from texture_matters.backends import chord
+
+    for n in (500, 1024, 1025, 2048, 3000):
+        st = chord.tile_starts(n)
+        assert st[0] == 0 and st[-1] == max(n - 1024, 0)
+        assert all(b - a <= 1024 - 128 for a, b in zip(st, st[1:]))
+
+    # stub CHORD that echoes the input as every map: blending must reproduce the input
+    (tmp_path / "test.py").write_text(
+        "import sys, pathlib\nfrom PIL import Image\n"
+        "a = sys.argv[sys.argv.index('--input-dir')+1]; o = pathlib.Path(sys.argv[sys.argv.index('--output-dir')+1])\n"
+        "for f in pathlib.Path(a).glob('*.png'):\n"
+        "    d = o/f.stem; d.mkdir(parents=True); im = Image.open(f)\n"
+        "    im.save(d/'basecolor.png'); im.save(d/'normal.png'); im.convert('L').save(d/'roughness.png')\n"
+    )
+    monkeypatch.setenv("TM_CHORD", str(tmp_path))
+    rgb = np.random.default_rng(0).random((1300, 2100, 3)).astype(np.float32)
+    out = chord.run_chord(rgb)
+    assert out["albedo"].shape == rgb.shape
+    assert np.abs(out["albedo"] - rgb).max() < 0.01
+    assert out["roughness"].shape == rgb.shape[:2]
