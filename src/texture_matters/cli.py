@@ -14,6 +14,22 @@ from .pipeline import image_to_pbr
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".bmp"}
 
 
+def _ranged(lo: float, hi: float | None = None, kind: type = float):
+    """argparse type: a number in [lo, hi] (no upper bound when hi is None)."""
+
+    def parse(text: str):
+        try:
+            value = kind(text)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"{text!r} is not a valid {kind.__name__}") from None
+        if value < lo or (hi is not None and value > hi):
+            bound = f"between {lo} and {hi}" if hi is not None else f"at least {lo}"
+            raise argparse.ArgumentTypeError(f"{value} is out of range; must be {bound}")
+        return value
+
+    return parse
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="texture-matters", description="Image to PBR material maps.")
     ap.add_argument("inputs", nargs="+", help="image files or folders")
@@ -21,14 +37,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("-b", "--backend", choices=BACKENDS, default="classic")
     ap.add_argument("-p", "--preset", choices=PRESETS, default="separate")
     ap.add_argument("--seamless", action="store_true", help="make the texture tileable first")
-    ap.add_argument("--blend", type=float, default=0.25, help="seamless transition width, 0-0.5 (default 0.25)")
+    ap.add_argument("--blend", type=_ranged(0.0, 0.5), default=0.25, help="seamless transition width, 0-0.5 (default 0.25)")
     ap.add_argument("--tiles", action="store_true", help="input already tiles; wrap filters at the edges")
-    ap.add_argument("--size", type=int, default=2048, help="max working size in px (default 2048)")
-    ap.add_argument("--normal-strength", type=float, default=4.0)
-    ap.add_argument("--roughness", type=float, default=None, help="fixed roughness 0-1 (overrides the estimate)")
-    ap.add_argument("--metallic", type=float, default=None, help="fixed metallic 0-1 (overrides the estimate; default: backend or 0)")
+    ap.add_argument("--size", type=_ranged(16, kind=int), default=2048, help="max working size in px (default 2048)")
+    ap.add_argument("--normal-strength", type=_ranged(0.0), default=4.0)
+    ap.add_argument("--roughness", type=_ranged(0.0, 1.0), default=None, help="fixed roughness 0-1 (overrides the estimate)")
+    ap.add_argument("--metallic", type=_ranged(0.0, 1.0), default=None, help="fixed metallic 0-1 (overrides the estimate; default: backend or 0)")
     ap.add_argument("--depth-model", choices=("da3", "marigold", "v2-large", "v2-small"), default=None, help="depth/marigold backends: depth model (default da3)")
-    ap.add_argument("--detail-mix", type=float, default=None, help="depth/marigold backends: luminance detail blended into height, 0 = depth only (default 0.25)")
+    ap.add_argument("--detail-mix", type=_ranged(0.0, 1.0), default=None, help="depth/marigold backends: luminance detail blended into height, 0 = depth only (default 0.25)")
     ap.add_argument("--device", default=None, help="cuda, mps or cpu (default: auto)")
     ap.add_argument("--no-preview", action="store_true")
     args = ap.parse_args(argv)

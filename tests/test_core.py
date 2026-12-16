@@ -75,3 +75,30 @@ def test_fine_detail_is_highpass():
     y, x = np.mgrid[0:256, 0:256].astype(np.float32)
     smooth = np.repeat((x / 256)[..., None], 3, -1)  # a slow gradient has no fine detail
     assert np.abs(fine_detail(smooth, wrap=False)[16:-16, 16:-16]).max() < 0.01
+
+
+def test_cli_rejects_out_of_range_values(tmp_path, capsys):
+    import pytest
+
+    from texture_matters.cli import main
+
+    for bad in (["--blend", "0.9"], ["--roughness", "2"], ["--metallic", "-0.1"],
+                ["--detail-mix", "1.5"], ["--size", "0"], ["--size", "12.5"], ["--normal-strength", "-1"],
+                ["--roughness", "abc"]):
+        with pytest.raises(SystemExit) as exc:
+            main(["x.png", *bad])
+        assert exc.value.code == 2, bad
+    assert "out of range" in capsys.readouterr().err
+
+
+def test_cli_runs_end_to_end(tmp_path):
+    from PIL import Image
+
+    from texture_matters.cli import main
+
+    rng = np.random.default_rng(2)
+    Image.fromarray((rng.random((64, 80, 3)) * 255).astype(np.uint8)).save(tmp_path / "rock.png")
+    code = main([str(tmp_path / "rock.png"), "-o", str(tmp_path / "out"), "--seamless",
+                 "--blend", "0.5", "--roughness", "0", "--metallic", "1", "-p", "gltf"])
+    assert code == 0
+    assert (tmp_path / "out" / "rock_orm.png").exists()
