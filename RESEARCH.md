@@ -45,3 +45,8 @@ texture-matters/
 2. Build `web/` with the classic + Depth Anything backends (good demo, runs on GitHub Pages).
 3. Add the `touchdesigner/` .tox.
 4. Add the bench and docs.
+
+## 3. Addendum: 3D-as-code targets (Dec 2026)
+
+[sand3d](https://github.com/Sandflow-ai/sand3d) (Sandflow, Apache-2.0) writes objects as short Python programs over `bpy`, with 100K-object and 10K organic datasets on Hugging Face and the open-weights Dust 9B model that writes them. Its materials are flat presets with no image textures, so texture-matters supplies the maps: `texture_matters.blender.apply_pbr` adds world-space box UVs and a tagged Principled BSDF that survives sand3d's export. See [docs/sand3d.md](docs/sand3d.md).
+

@@ -99,6 +99,8 @@ s3d.export(bench, "bench.glb")                       # textures go into the GLB
 - Call it once the geometry is final. sand3d edits that rebuild a mesh (`cut`, `fillet`…) drop its UVs.
 - Box projection leaves a visible seam where a curved surface turns from one axis to the next (see the planter).
 
+Full documentation, including the API, how the UVs and the sand3d tag work, and the pitfalls: [`docs/sand3d.md`](docs/sand3d.md).
+
 `pip install -e ".[sand3d]"` needs Python 3.11 or 3.13, since `bpy` has no 3.12 wheel. The demo above is [`examples/sand3d_demo.py`](examples/sand3d_demo.py). It makes the maps, renders the gallery and the scene, and exports `scene.glb` in about a minute on CPU.
 
 ## ComfyUI
@@ -130,5 +132,6 @@ Every export also writes a `_sheet.png` contact sheet, a `_tiled3x3.png` seam ch
 - [ ] TouchDesigner `.tox` for live camera → PBR
 - [ ] ComfyUI nodes wrapping this package
 - [ ] better seamless (patch-based / diffusion inpainting of seams)
+- [ ] sand3d: seam-free projection (baked triplanar) and AO in GLB, see [docs/sand3d.md](docs/sand3d.md#11-next-steps)
 
 MIT licence for the code. Model weights keep their own licences (see table).

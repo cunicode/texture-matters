@@ -11,7 +11,9 @@ material tag, so `sand3d.export` and sand3d's later verbs keep it.
 
 Call it after the geometry is final. sand3d edits that rebuild a mesh (`cut`,
 `fillet`, ...) drop its UVs. `load_maps` needs no Blender. Everything else imports
-`bpy`, which needs the `blender` extra or a Blender Python.
+`bpy`, which needs the `sand3d` extra or a Blender Python.
+
+Full documentation: docs/sand3d.md
 """
 
 from __future__ import annotations
