@@ -24,6 +24,7 @@ dev = ["pytest"]
 
 [project.scripts]
 texture-matters = "texture_matters.cli:main"
+texture-matters-ui = "texture_matters.ui.server:main"
 
 [build-system]
 requires = ["hatchling"]

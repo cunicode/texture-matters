@@ -66,6 +66,17 @@ texture-matters tile.png --tiles --roughness 0.6   # input already tiles; fixed 
 | `--depth-model` | `da3` (default), `marigold`, `v2-large`, `v2-small` |
 | `--detail-mix` | 0–1, micro relief from shading added to depth (default 0.25; 0 = geometry from depth only) |
 
+### Web UI
+
+```bash
+texture-matters-ui                          # http://127.0.0.1:7860
+texture-matters-ui --host 0.0.0.0           # also reachable from other devices on your LAN
+```
+
+Drop or paste a photo, pick backend, preset and options, then **Generate material**. You get every map as a thumbnail, a live three.js preview (plane, sphere or cube, with tiling, displacement and light angle) and a ZIP of the preset's files. Backends that aren't installed show as disabled. It uses the standard library only, with no extra dependencies. Results live in a temp folder until the server stops.
+
+With `--host 0.0.0.0`, open `http://<this-machine's-LAN-IP>:7860` from a phone or another computer on the same network. On Linux, `hostname -I` prints the IP. There is no login, so only do this on a network you trust.
+
 ```python
 from texture_matters import image_to_pbr
 from texture_matters.export import export

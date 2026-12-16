@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>texture matters</title>
+<style>
+:root {
+  --bg: #f4f3ef; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a65; --line: #dcdad3;
+  --accent: #2f6f5e; --accent-ink: #ffffff; --danger: #a33b2b; --stage: #e9e7e1;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151514; --panel: #1e1e1c; --ink: #ecebe6; --muted: #9a998f; --line: #34332f;
+    --accent: #6fbfa5; --accent-ink: #10201b; --danger: #e07b69; --stage: #0f0f0e; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; align-items: baseline; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+header h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; }
+header span { color: var(--muted); }
+main { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 51px); }
+aside { border-right: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 14px; background: var(--panel); }
+section.view { padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+#drop { border: 1.5px dashed var(--line); border-radius: 10px; min-height: 150px; display: grid; place-items: center;
+  text-align: center; color: var(--muted); cursor: pointer; overflow: hidden; position: relative; }
+#drop.over { border-color: var(--accent); color: var(--ink); }
+#drop img { width: 100%; height: 150px; object-fit: cover; display: block; }
+#drop small { position: absolute; bottom: 6px; left: 0; right: 0; color: #fff; text-shadow: 0 1px 3px #000; }
+
+label.f { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+label.f .row { display: flex; justify-content: space-between; }
+label.f output { color: var(--ink); font-variant-numeric: tabular-nums; }
+select, input[type=number] { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--bg); color: var(--ink); font: inherit; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.check input { accent-color: var(--accent); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+details summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+details[open] > div { display: grid; gap: 12px; }
+
+button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  padding: 8px 12px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; padding: 11px; }
+button:disabled { opacity: .5; cursor: default; }
+#status { font-size: 12px; color: var(--muted); min-height: 1.4em; }
+#status.err { color: var(--danger); }
+
+.stage { position: relative; background: var(--stage); border-radius: 12px; overflow: hidden; height: min(62vh, 620px); min-height: 320px; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+.stage .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
+.toolbar { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.toolbar > * { pointer-events: auto; }
+.seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 6px 10px; background: transparent; }
+.seg button.on { background: var(--accent); color: var(--accent-ink); }
+.sliders { position: absolute; bottom: 10px; left: 10px; display: flex; flex-wrap: wrap; gap: 14px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: var(--muted); }
+.sliders label { display: flex; gap: 8px; align-items: center; }
+.sliders input { width: 110px; }
+
+.maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.maps figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.maps img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: var(--stage); }
+.maps figcaption { display: flex; justify-content: space-between; padding: 6px 9px; font-size: 12px; }
+.maps figcaption a { color: var(--accent); text-decoration: none; }
+.out { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.out .meta { color: var(--muted); font-size: 12px; }
+.out a.btn { background: var(--accent); color: var(--accent-ink); text-decoration: none; padding: 8px 14px; border-radius: 8px; font-weight: 600; }
+
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; }
+  aside { border-right: 0; border-bottom: 1px solid var(--line); }
+  header, aside, section.view { padding-left: 16px; padding-right: 16px; }
+  .stage { height: 60vh; }
+}
+</style>
+</head>
+<body>
+<header><h1>texture matters</h1><span>photo in, PBR material out</span></header>
+<main>
+<aside>
+  <div id="drop" tabindex="0">
+    <div>Drop a surface photo<br><small style="position:static;color:inherit;text-shadow:none">or click to choose</small></div>
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
+
+  <label class="f">Backend<select id="backend"></select></label>
+  <div class="grid2">
+    <label class="f">Export preset<select id="preset"></select></label>
+    <label class="f">Max size<select id="size">
+      <option>512</option><option selected>1024</option><option>2048</option></select></label>
+  </div>
+  <label class="check"><input type="checkbox" id="seamless" checked> Make tileable</label>
+  <label class="check"><input type="checkbox" id="tiles"> Input already tiles</label>
+  <label class="f"><span class="row">Normal strength <output id="ns_o">4.0</output></span>
+    <input type="range" id="normal_strength" min="0.5" max="12" step="0.5" value="4"></label>
+
+  <details>
+    <summary>More options</summary>
+    <div>
+      <label class="f"><span class="row">Seamless blend <output id="blend_o">0.25</output></span>
+        <input type="range" id="blend" min="0.05" max="0.5" step="0.05" value="0.25"></label>
+      <label class="f"><span class="row">Detail mix (depth, marigold) <output id="dm_o">0.25</output></span>
+        <input type="range" id="detail_mix" min="0" max="1" step="0.05" value="0.25"></label>
+      <div class="grid2">
+        <label class="f">Fixed roughness<input type="number" id="roughness" min="0" max="1" step="0.05" placeholder="auto"></label>
+        <label class="f">Fixed metallic<input type="number" id="metallic" min="0" max="1" step="0.05" placeholder="auto"></label>
+      </div>
+    </div>
+  </details>
+
+  <button class="primary" id="go" disabled>Generate material</button>
+  <div id="status"></div>
+</aside>
+
+<section class="view">
+  <div class="stage" id="stage">
+    <div class="empty" id="empty">Your material shows up here</div>
+    <div class="toolbar">
+      <div class="seg" id="shape">
+        <button data-v="plane" class="on">Plane</button><button data-v="sphere">Sphere</button><button data-v="cube">Cube</button>
+      </div>
+      <div class="seg" id="mode">
+        <button data-v="pbr" class="on">PBR</button><button data-v="albedo">Albedo</button><button data-v="input">Photo</button>
+      </div>
+    </div>
+    <div class="sliders">
+      <label>Tiling <input type="range" id="tiling" min="1" max="6" step="1" value="2"></label>
+      <label>Displace <input type="range" id="disp" min="0" max="0.3" step="0.01" value="0.06"></label>
+      <label>Light <input type="range" id="light" min="0" max="360" step="1" value="40"></label>
+    </div>
+  </div>
+  <div class="out" id="out" hidden>
+    <span class="meta" id="meta"></span>
+    <a class="btn" id="zip" href="#">Download ZIP</a>
+  </div>
+  <div class="maps" id="maps"></div>
+</section>
+</main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const $ = (id) => document.getElementById(id);
+let file = null;
+
+// ---------- options ----------
+const info = await fetch("/api/info").then((r) => r.json());
+for (const [name, why] of Object.entries(info.backends)) {
+  const o = new Option(why ? `${name} (not installed)` : name, name);
+  o.disabled = !!why; o.title = why || "";
+  $("backend").add(o);
+}
+for (const p of info.presets) $("preset").add(new Option(p, p));
+const bindOut = (id, out, digits) => { const f = () => ($(out).value = (+$(id).value).toFixed(digits)); $(id).oninput = f; f(); };
+bindOut("normal_strength", "ns_o", 1); bindOut("blend", "blend_o", 2); bindOut("detail_mix", "dm_o", 2);
+$("seamless").onchange = () => { if ($("seamless").checked) $("tiles").checked = false; };
+$("tiles").onchange = () => { if ($("tiles").checked) $("seamless").checked = false; };
+
+// ---------- file input ----------
+const drop = $("drop");
+const pick = (f) => {
+  if (!f || !f.type.startsWith("image/")) return;
+  file = f;
+  drop.innerHTML = `<img src="${URL.createObjectURL(f)}" alt=""><small>${f.name}</small>`;
+  $("go").disabled = false;
+  setStatus("");
+};
+drop.onclick = () => $("file").click();
+drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") $("file").click(); };
+$("file").onchange = (e) => pick(e.target.files[0]);
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); pick(e.dataTransfer.files[0]); };
+window.addEventListener("paste", (e) => pick([...e.clipboardData.files][0]));
+
+function setStatus(msg, err = false) { $("status").textContent = msg; $("status").className = err ? "err" : ""; }
+
+// ---------- generate ----------
+$("go").onclick = async () => {
+  if (!file) return;
+  const q = new URLSearchParams({
+    backend: $("backend").value, preset: $("preset").value, size: $("size").value,
+    seamless: $("seamless").checked ? 1 : 0, tiles: $("tiles").checked ? 1 : 0,
+    normal_strength: $("normal_strength").value, blend: $("blend").value,
+    detail_mix: $("detail_mix").value, roughness: $("roughness").value, metallic: $("metallic").value,
+  });
+  $("go").disabled = true;
+  const t0 = performance.now();
+  const tick = setInterval(() => setStatus(`Working… ${((performance.now() - t0) / 1000).toFixed(0)} s`), 250);
+  try {
+    const r = await fetch(`/api/process?${q}`, { method: "POST", body: file, headers: { "X-Filename": encodeURIComponent(file.name) } });
+    const res = await r.json();
+    if (!r.ok) throw new Error(res.error || r.statusText);
+    clearInterval(tick);
+    setStatus(`Done in ${res.seconds} s`);
+    show(res);
+  } catch (e) {
+    clearInterval(tick);
+    setStatus(e.message, true);
+  } finally {
+    $("go").disabled = false;
+  }
+};
+
+function show(res) {
+  $("out").hidden = false;
+  $("meta").textContent = `${res.name} · ${res.size[0]}×${res.size[1]} · ${res.backend} · ${res.preset}`;
+  $("zip").href = res.zip;
+  const order = ["albedo", "normal", "roughness", "metallic", "height", "ao"];
+  $("maps").innerHTML = order.map((m) =>
+    `<figure><img src="${res.maps[m]}" alt="${m} map" loading="lazy"><figcaption>${m}<a href="${res.maps[m]}" download="${res.name}_${m}.png">png</a></figcaption></figure>`
+  ).join("");
+  if (preview) preview.load(res.maps);
+}
+
+// ---------- 3D preview ----------
+// WebGL can be missing (headless, blocklisted or busy GPU); the maps and ZIP still work without it.
+const stage = $("stage");
+let preview = null;
+try {
+  preview = initPreview();
+} catch (e) {
+  $("empty").textContent = "3D preview unavailable: this browser could not create a WebGL context.";
+  stage.querySelectorAll(".toolbar, .sliders").forEach((el) => (el.style.display = "none"));
+}
+
+function initPreview() {
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  stage.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.6;
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
+  camera.position.set(0, 1.6, 2.6);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  scene.add(sun);
+
+  const mat = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.8 });
+  const geoms = {
+    plane: new THREE.PlaneGeometry(2, 2, 512, 512).rotateX(-Math.PI / 2),
+    sphere: new THREE.SphereGeometry(0.9, 512, 256),
+    cube: new THREE.BoxGeometry(1.3, 1.3, 1.3, 256, 256, 256),
+  };
+  const mesh = new THREE.Mesh(geoms.plane, mat);
+  scene.add(mesh);
+
+  const loader = new THREE.TextureLoader();
+  let tex = {};
+  function loadMaterial(maps) {
+    for (const t of Object.values(tex)) t.dispose();
+    tex = {};
+    const load = (m, srgb) => {
+      const t = loader.load(maps[m]);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      return (tex[m] = t);
+    };
+    load("albedo", true); load("input", true);
+    for (const m of ["normal", "roughness", "metallic", "height", "ao"]) load(m, false);
+    $("empty").hidden = true;
+    applyMode();
+  }
+
+  function applyMode() {
+    if (!tex.albedo) return;
+    const m = $("mode").querySelector(".on").dataset.v;
+    const pbr = m === "pbr";
+    Object.assign(mat, {
+      color: new THREE.Color(0xffffff),
+      map: m === "input" ? tex.input : tex.albedo,
+      normalMap: pbr ? tex.normal : null,
+      roughnessMap: pbr ? tex.roughness : null,
+      metalnessMap: pbr ? tex.metallic : null,
+      aoMap: pbr ? tex.ao : null,
+      displacementMap: pbr ? tex.height : null,
+      roughness: pbr ? 1 : 0.9,
+      metalness: pbr ? 1 : 0,
+    });
+    applySliders();
+    mat.needsUpdate = true;
+  }
+
+  function applySliders() {
+    const n = +$("tiling").value;
+    for (const t of Object.values(tex)) t.repeat.set(n, n);
+    const d = +$("disp").value;
+    const s = mesh.geometry === geoms.plane ? 1 : 0.5;
+    mat.displacementScale = d * s;
+    mat.displacementBias = -d * s * 0.5;
+    const a = (+$("light").value * Math.PI) / 180;
+    sun.position.set(Math.cos(a) * 3, 2.2, Math.sin(a) * 3);
+  }
+  for (const id of ["tiling", "disp", "light"]) $(id).oninput = applySliders;
+
+  const segment = (id, fn) => $(id).onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    $(id).querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    fn(b.dataset.v);
+  };
+  segment("shape", (v) => {
+    mesh.geometry = geoms[v];
+    camera.position.set(0, v === "plane" ? 1.6 : 0.8, v === "plane" ? 2.6 : 3.2);
+    controls.target.set(0, 0, 0);
+    applySliders();
+  });
+  segment("mode", applyMode);
+
+  function resize() {
+    const { clientWidth: w, clientHeight: h } = stage;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(stage);
+  applySliders();
+  renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+  return { load: loadMaterial };
+}
+</script>
+</body>
+</html>
