@@ -1,5 +1,7 @@
 # texture matters
 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/cunicode/texture-matters/blob/claude/bold-noether-pdykd0/notebooks/texture_matters_colab.ipynb)
+
 **Photo in, PBR material out.** Turn any surface photo into albedo, normal, roughness, metallic, height and AO maps. You can make it tileable and export it for glTF / three.js, Unreal, Unity or Blender.
 
 ```bash
