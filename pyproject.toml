@@ -20,6 +20,8 @@ da3 = ["texture-matters[depth]", "depth-anything-3"]
 marigold = ["torch>=2.1", "diffusers>=0.32", "transformers>=4.45", "accelerate"]
 # DeepBump (GPL-3, run as a separate program; see backends/deepbump.py)
 deepbump = ["onnxruntime>=1.15", "imageio>=2.30"]
+# Blender materials on sand3d parts (texture_matters.blender); bpy wheels exist for Python 3.11 and 3.13 only
+sand3d = ["sand3d>=1.7"]
 dev = ["pytest"]
 
 [project.scripts]

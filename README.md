@@ -42,6 +42,7 @@ pip install -e .              # classic only
 pip install -e ".[da3]"       # + Depth Anything 3 (recommended)
 pip install -e ".[depth]"     # + Depth Anything V2 only
 pip install -e ".[marigold]"  # + Marigold
+pip install -e ".[sand3d]"    # + sand3d / Blender helper (Python 3.11 or 3.13)
 ```
 
 ## Usage
@@ -73,6 +74,32 @@ from texture_matters.export import export
 mat = image_to_pbr("photo.jpg", backend="depth", seamless=True)
 export(mat, "out/", name="soil", preset="gltf")
 ```
+
+## sand3d and Blender
+
+[sand3d](https://github.com/Sandflow-ai/sand3d) writes 3D objects as short Python programs over Blender's `bpy`. Its materials take only flat colours, so `texture_matters.blender.apply_pbr` adds the maps:
+
+```python
+import sand3d as s3d
+from texture_matters.blender import apply_pbr
+
+bench = s3d.box("seat", 900, 320, 50)
+apply_pbr(bench, "out/tidal_flat.json", tile=250)   # one repeat every 250 mm
+s3d.export(bench, "bench.glb")                       # textures go into the GLB
+```
+
+![sand3d gallery](examples/sand3d_gallery.jpg)
+*Four sand3d objects, each in two materials made by `classic` from the photos in `examples/photos`.*
+
+![sand3d scene](examples/sand3d_scene.jpg)
+
+- `apply_pbr` accepts any Blender object, a sand3d part, group or assembly handle, or a list of them. Every mesh under it gets **world-space box UVs**, so parts that touch continue one texture.
+- It reads an export manifest for any preset (`name.json`, its stem, or its folder). DirectX normals (`unreal`) and the Unity mask map are converted in the shader. For GLB export, use `gltf`.
+- The material carries a sand3d tag, so `s3d.export` and later sand3d verbs keep it, even under an assembly that has an `s3d.material` of its own.
+- Call it once the geometry is final. sand3d edits that rebuild a mesh (`cut`, `fillet`…) drop its UVs.
+- Box projection leaves a visible seam where a curved surface turns from one axis to the next (see the planter).
+
+`pip install -e ".[sand3d]"` needs Python 3.11 or 3.13, since `bpy` has no 3.12 wheel. The demo above is [`examples/sand3d_demo.py`](examples/sand3d_demo.py). It makes the maps, renders the gallery and the scene, and exports `scene.glb` in about a minute on CPU.
 
 ## ComfyUI
 
