@@ -102,3 +102,20 @@ def test_cli_runs_end_to_end(tmp_path):
                  "--blend", "0.5", "--roughness", "0", "--metallic", "1", "-p", "gltf"])
     assert code == 0
     assert (tmp_path / "out" / "rock_orm.png").exists()
+
+
+def test_cli_same_name_inputs_do_not_overwrite(tmp_path):
+    from PIL import Image
+
+    from texture_matters.cli import main
+
+    rng = np.random.default_rng(3)
+    for sub, ext in (("a", "png"), ("b", "png"), ("b", "jpg")):
+        (tmp_path / sub).mkdir(exist_ok=True)
+        Image.fromarray((rng.random((48, 48, 3)) * 255).astype(np.uint8)).save(tmp_path / sub / f"rock.{ext}")
+    a = str(tmp_path / "a" / "rock.png")
+    code = main([a, a, str(tmp_path / "b"), "-o", str(tmp_path / "out"), "--no-preview"])
+    assert code == 0
+    dirs = sorted(d.name for d in (tmp_path / "out").iterdir())
+    assert dirs == ["rock", "rock_2", "rock_3"]  # the repeated input runs once
+    assert (tmp_path / "out" / "rock_3" / "rock_3_albedo.png").exists()

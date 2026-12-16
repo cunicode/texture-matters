@@ -30,6 +30,31 @@ def _ranged(lo: float, hi: float | None = None, kind: type = float):
     return parse
 
 
+def _unique_names(files: list[Path]) -> list[tuple[Path, str]]:
+    """Drop repeated inputs and give every file its own output name.
+
+    Files with the same stem (a/rock.jpg, b/rock.png) would overwrite each
+    other, so later ones get a suffix: rock, rock_2, rock_3.
+    """
+    seen_paths: set[Path] = set()
+    used: set[str] = set()
+    out: list[tuple[Path, str]] = []
+    for f in files:
+        key = f.resolve()
+        if key in seen_paths:
+            continue
+        seen_paths.add(key)
+        name, n = f.stem, 1
+        while name in used:
+            n += 1
+            name = f"{f.stem}_{n}"
+        if name != f.stem:
+            print(f"note: {f} is saved as {name!r} (name already used)", file=sys.stderr)
+        used.add(name)
+        out.append((f, name))
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="texture-matters", description="Image to PBR material maps.")
     ap.add_argument("inputs", nargs="+", help="image files or folders")
@@ -62,7 +87,8 @@ def main(argv: list[str] | None = None) -> int:
         print("no input images", file=sys.stderr)
         return 1
 
-    for f in files:
+    jobs = _unique_names(files)
+    for f, name in jobs:
         t0 = time.time()
         mat = image_to_pbr(
             f,
@@ -78,8 +104,8 @@ def main(argv: list[str] | None = None) -> int:
             depth_model=args.depth_model,
             detail_mix=args.detail_mix,
         )
-        out_dir = Path(args.out) / f.stem if len(files) > 1 else Path(args.out)
-        export(mat, out_dir, name=f.stem, preset=args.preset, preview=not args.no_preview)
+        out_dir = Path(args.out) / name if len(jobs) > 1 else Path(args.out)
+        export(mat, out_dir, name=name, preset=args.preset, preview=not args.no_preview)
         print(f"{f.name}: {mat.size[0]}x{mat.size[1]} {args.backend} -> {out_dir}/ ({time.time() - t0:.1f}s)")
     return 0
 
