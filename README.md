@@ -39,7 +39,7 @@ Speed at 1024 px on an RTX 2070 Super (8 GB): classic 4 s · deepbump 7 s · dep
 
 ```bash
 pip install -e .              # classic only
-pip install -e ".[da3]"       # + Depth Anything 3 (recommended)
+pip install -e ".[da3]"       # + Depth Anything 3 (recommended; pulled from GitHub, needs Python <= 3.13)
 pip install -e ".[depth]"     # + Depth Anything V2 only
 pip install -e ".[marigold]"  # + Marigold
 ```
@@ -92,7 +92,6 @@ Every export also writes a `_sheet.png` contact sheet, a `_tiled3x3.png` seam ch
 ## Limits
 
 - Marigold sometimes reads wet or glossy surfaces as metal. Pass `--metallic 0` for non-metals.
-
 - One photo can't fully separate colour from lighting. `classic` removes soft gradients only. Hard shadows and highlights stay in the albedo, and `marigold` does much better there.
 - Height from a photo is relative, so tune `--normal-strength` per material.
 - `--seamless` cross-fades with a half-offset copy. It's great on stochastic surfaces (soil, stone, bark, plaster) but shows ghosting on regular patterns (bricks, tiles).

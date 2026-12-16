@@ -15,7 +15,8 @@ dependencies = [
 # Monocular depth for height/normal maps: Depth Anything V2 via transformers
 depth = ["torch>=2.1", "transformers>=4.45"]
 # Depth Anything 3 Mono (recommended depth model, Apache-2.0)
-da3 = ["texture-matters[depth]", "depth-anything-3"]
+# not on PyPI: installed from GitHub (upstream needs Python <= 3.13 and numpy < 2)
+da3 = ["texture-matters[depth]", "depth-anything-3 @ git+https://github.com/ByteDance-Seed/Depth-Anything-3"]
 # Marigold diffusion backend: de-lit albedo, roughness, metallic, normals
 marigold = ["torch>=2.1", "diffusers>=0.32", "transformers>=4.45", "accelerate"]
 # DeepBump (GPL-3, run as a separate program; see backends/deepbump.py)
@@ -28,6 +29,9 @@ texture-matters = "texture_matters.cli:main"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/texture_matters"]
